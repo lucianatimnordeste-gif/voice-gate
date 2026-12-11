@@ -1,23 +1,25 @@
+Português: [README.pt-BR.md](README.pt-BR.md) | English
+
 # voice-gate
 
-Confere se uma voz gerada por IA (TTS) falou **o que o roteiro manda**, antes de o áudio chegar a quem vai ouvir.
+Checks that an AI-generated voice (TTS) said what the script says, before the audio reaches the people who will listen to it.
 
-Nasceu de um erro real: um modelo de voz leu a instrução do prompt junto com o roteiro, e o áudio saiu com 61 segundos, muito acima das outras versões. A regra virou um portão obrigatório: nenhum áudio é aprovado sem a transcrição conferida contra o roteiro.
+It came from a real failure: a voice model read the style instruction in the prompt aloud together with the script, and the audio came out at 61 seconds, far longer than the other versions. The rule became a mandatory gate: no audio is approved until its transcription has been checked against the script.
 
-## O que ele faz
+## What it does
 
-1. mede a duração do áudio e compara com o esperado para o tamanho do roteiro;
-2. transcreve o áudio de volta em texto (Whisper, rodando no seu computador);
-3. compara a transcrição com o roteiro, palavra por palavra;
-4. aponta palavras que faltaram e palavras a mais (sinal clássico de a voz ter lido uma instrução);
-5. opcional: compara o tom com uma voz de referência que você já aprovou;
-6. aprova ou reprova (código de saída 0 ou 1), dizendo o motivo.
+- Measures the audio duration and compares it with what the script length predicts.
+- Transcribes the audio back to text (Whisper, running on your own computer).
+- Compares the transcription with the script, word by word.
+- Flags missing words and extra words (the classic sign that the voice read an instruction aloud).
+- Optional: compares the tone with a reference voice you have already approved.
+- Approves or rejects (exit code 0 or 1) and says why.
 
-Ele **não toca som**: só lê o arquivo.
+It never plays sound: it only reads the file.
 
-## Instalar e usar
+## Install and use
 
-Precisa de Python 3.9+ e do `ffmpeg` instalado.
+You need Python 3.9+ and ffmpeg installed.
 
 ```
 git clone https://github.com/lucianatimnordeste-gif/voice-gate
@@ -26,53 +28,49 @@ pip install -r requirements.txt
 python conferir_voz.py audio.mp3 exemplos/roteiro.txt
 ```
 
-Na primeira vez o Whisper baixa o modelo (uns 500 MB para o `small`). Depois de baixado o modelo, a conferência roda sem internet.
+The first time, Whisper downloads its model (about 500 MB for `small`). Once the model is downloaded, checking works offline.
 
-Com dicionário de pronúncia (formas faladas que você aceita para um termo escrito) e voz de referência:
+With a pronunciation dictionary (spoken forms you accept for a written term) and a reference voice:
 
 ```
 pip install librosa
 python conferir_voz.py audio.mp3 roteiro.txt --dic exemplos/pronuncia.json --ref referencia.mp3
 ```
 
-## Usar com o Claude (sem terminal)
+## Use it with Claude (no terminal)
 
-A skill vem pronta em um arquivo: `voice-gate-skill.zip`, na página do repositório no GitHub (clique no arquivo e depois em Download).
+The skill is ready in one file: `voice-gate-skill.zip`, at the root of this repository (click the file, then Download).
 
-- **Claude no navegador ou no aplicativo de computador:** abra Customize > Skills, clique em + Add e envie o ZIP. Precisa de "Code execution and file creation" ligado em Settings > Capabilities.
-- **Claude Code:** descompacte o ZIP e coloque a pasta `voice-gate` dentro de `~/.claude/skills/`.
+- **Claude in the browser or the desktop app:** open Customize > Skills, click + Add and upload the ZIP. "Code execution and file creation" must be turned on in Settings > Capabilities.
+- **Claude Code:** unzip the file and put the `voice-gate` folder inside `~/.claude/skills/`.
 
-Depois é só pedir, ao produzir voz: "confira cada áudio com o voice-gate antes de aprovar". A skill é o portão do ciclo: gerou o áudio, confere; reprovou, gera de novo (para depois de 3 reprovações e mostra o motivo). Quem gera o áudio é a ferramenta de voz que você já usa; a skill só confere.
+Then, when you produce voice, ask: "check every audio with voice-gate before approving it." The skill is the gate in the loop: generate the audio, check it; if it is rejected, generate it again (it stops after 3 rejections in a row and shows the reason). The voice tool you already use generates the audio; the skill only checks it.
 
-Aviso: na primeira conferência o Whisper baixa um modelo da internet. Onde o Claude roda sem acesso a esse download (alguns ambientes de chat), use o Claude Code ou o aplicativo no seu computador.
+Note: the first time you run a check, Whisper downloads a model from the internet. If your Claude environment cannot reach that download (some chat environments cannot), use Claude Code or the desktop app on your own computer.
 
-## Testar a lógica
+## Test it
 
 ```
 pip install pytest
 python -m pytest tests
 ```
 
-Os testes da lógica rodam sem Whisper e sem áudio real.
+The logic tests run without Whisper and without real audio.
 
-Teste com áudio de verdade (voz e transcrição geradas no seu computador, sem som e sem conta): `tests/e2e_audio_real.py`, com o preparo explicado no começo do arquivo. Ele confere três casos: áudio fiel (aprova), áudio que leu a instrução junto (reprova) e áudio com partes faltando (reprova).
+There is also an end-to-end test with real audio (voice and transcription generated on your computer, no sound played and no account needed): `tests/e2e_audio_real.py`, with the setup explained at the top of the file. It checks three cases: a faithful audio (approved), an audio that read the instruction aloud (rejected) and an audio with missing parts (rejected).
 
-## Limites (leia antes de confiar)
+## Limits (read before you rely on it)
 
-- Conferir por transcrição acha texto errado, palavra lida a mais e duração estranha. **Não** julga se a voz soa natural nem emoção.
-- O Whisper também erra. Palavras raras e termos em inglês podem aparecer trocados na transcrição mesmo com a voz certa: use o dicionário de pronúncia.
-- Os limites (85% de cobertura, bloco de 3 ou mais palavras acrescentadas, duração entre metade e uma vez e meia o esperado) são pontos de partida. Calibre o ritmo da sua voz com `--palavras-por-segundo`.
-- Um modelo pequeno do Whisper pode ouvir "Scratch" como "skate". Isso é erro da transcrição, não da voz: acrescente a forma ouvida ao dicionário de pronúncia.
-- A técnica de transcrever de volta e comparar é conhecida na área. Aqui ela está pronta para usar e embalada com uma skill para o Claude.
+- Checking by transcription finds wrong text, extra words read aloud and odd durations. It does not judge whether the voice sounds natural, or its emotion.
+- Whisper makes mistakes too. Rare words and English terms can show up swapped in the transcription even when the voice is right: use the pronunciation dictionary.
+- The thresholds (85% coverage, a block of 3 or more added words, duration between half and one and a half times the expected value) are starting points. Calibrate the speaking rate of your voice with `--palavras-por-segundo`.
+- A small Whisper model can hear "Scratch" as "skate". That is a transcription error, not a voice error: add the heard form to the pronunciation dictionary.
+- Transcribing back and comparing is a well-known technique. Here it is ready to use, packaged with a skill for Claude.
 
-## Como foi feito
+## How it was built
 
-Luciana Silva identificou a falha, definiu o critério de aceitação (transcrição fiel ao roteiro, duração e tom dentro da tolerância) e projetou a conferência como portão obrigatório do pipeline de voz do Migo. Ela dirige o sistema multiagente que implementa e testa cada etapa, e é esse portão que decide o que vai para produção.
+Luciana Silva identified the failure, defined the acceptance criteria (a transcription faithful to the script, with duration and tone within tolerance) and designed the check as a mandatory gate in the voice pipeline of Migo, a voice tutor for children. She directs the multi-agent system that implements and tests each step, and it is this gate that decides what goes to production.
 
-## Baixar a skill
-
-Há uma skill para o Claude usar esta ferramenta, na pasta `skill/voice-gate`. Baixe o arquivo `voice-gate.zip` na página de Releases e siga o passo a passo dentro dele.
-
-## Licença
+## License
 
 MIT.
